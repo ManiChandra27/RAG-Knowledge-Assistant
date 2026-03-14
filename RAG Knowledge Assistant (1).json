@@ -1,0 +1,140 @@
+{
+  "name": "RAG Knowledge Assistant",
+  "nodes": [
+    {
+      "parameters": {
+        "url": "https://msftstories.thesourcemediaassets.com/sites/93/2020/04/Student-Guide-Module-1-Fundamentals-of-AI.pdf",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "d12599df-1f36-41eb-aa33-cb8ae94d0a7f",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        416,
+        0
+      ],
+      "id": "de55d5b5-8d35-4b69-aebe-e0addb1b4c77",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "jsCode": "// get question directly from the Webhook node\nconst webhookData = $items(\"Webhook\", 0)[0].json;\nconst question = webhookData.query?.question || \"No question provided\";\n\n// get extracted text from PDF\nconst text = $json.text || \"\";\n\n// split text into sentences\nconst sentences = text.split(\". \");\n\nlet bestMatch = null;\n\nfor (const sentence of sentences) {\n  if (sentence.toLowerCase().includes(question.toLowerCase())) {\n    bestMatch = sentence;\n    break;\n  }\n}\n\nif (!bestMatch) {\n  bestMatch = \"The answer is not present in the provided document.\";\n}\n\nreturn [\n  {\n    json: {\n      question,\n      answer: bestMatch\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        624,
+        0
+      ],
+      "id": "26368309-576a-4f56-943c-46c04c64d2de",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "path": "ask",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -16,
+        0
+      ],
+      "id": "90b58708-258d-4f36-8dad-94f742a55951",
+      "name": "Webhook",
+      "webhookId": "b45bf6bc-123f-4579-b7b8-b81b4df3a3d9"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        96,
+        240
+      ],
+      "id": "93d86490-9f8f-432a-a8b9-58a258a6aa71",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "a277e870-2ec0-411e-9a75-a2eabc06e162",
+  "meta": {
+    "instanceId": "d1166eae5015c7c11e10b8770c692596edcddeace2effc896778460dd3e0cfaa"
+  },
+  "id": "L1IyiY4AJpg1Qzgw",
+  "tags": []
+}
